@@ -41,7 +41,6 @@
   const HIDE_SELECTORS = [
     'ytmusic-mealbar-promo-renderer',
     'ytmusic-statement-banner-renderer',
-    'ytmusic-companion-slot',
     'yt-mealbar-promo-renderer',
     '.ytp-ad-overlay-container',
     '.ytp-ad-image-overlay',
