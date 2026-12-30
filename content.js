@@ -50,7 +50,20 @@
     '.ytp-ad-text-overlay',
     '.ytp-ad-module',
     '.ytp-ad-player-overlay-layout',
+    '.ytp-ad-player-overlay',
+    '.ytp-ce-element',
+    '.ytp-endscreen-content',
     'ytmusic-popup-container tp-yt-paper-dialog[has-ad]'
+  ];
+
+  const AD_MARKERS = [
+    '.ytp-ad-preview-container',
+    '.ytp-ad-simple-ad-badge',
+    '.ytp-ad-badge',
+    '.ytp-ad-text',
+    '.ytp-ad-player-overlay',
+    '.ytp-ad-skip-button-modern',
+    '.ytp-ad-skip-button'
   ];
 
   function clickSkipButtons() {
@@ -71,6 +84,10 @@
     }
   }
 
+  function hasAdMarker() {
+    return AD_MARKERS.some((sel) => document.querySelector(sel));
+  }
+
   function isAdShowing() {
     const body = document.body;
     if (!body) return false;
@@ -87,42 +104,57 @@
       return true;
     }
 
-    return !!document.querySelector('.ytp-ad-player-overlay, .ytp-ad-skip-button-modern, .ytp-ad-skip-button');
+    return hasAdMarker();
   }
 
-  function fastForwardAd(video) {
-    if (!video.duration || !isFinite(video.duration) || video.duration <= 0) return;
-    if (video.currentTime < video.duration - 0.5) {
-      video.currentTime = Math.max(0, video.duration - 0.1);
+  function fastForwardVideo(video) {
+    try {
+      video.muted = true;
+      video.playbackRate = 16;
+    } catch (error) {
+      // ignore if the browser disallows rate changes
+    }
+
+    const duration = video.duration;
+    if (duration && isFinite(duration) && duration > 0) {
+      if (video.currentTime < duration - 0.5) {
+        video.currentTime = Math.max(0, duration - 0.1);
+      }
+      return;
+    }
+
+    // Duration unknown while the ad loads: advance by a large step.
+    if (isFinite(video.currentTime)) {
+      try {
+        video.currentTime += 30;
+      } catch (error) {
+        // ignore seek errors
+      }
     }
   }
 
   function handleAdPlayback() {
-    const video = document.querySelector('video');
-    if (!video) return;
+    const videos = document.querySelectorAll('video');
+    if (!videos.length) return;
 
     const showing = isAdShowing();
     if (showing) {
-      video.muted = true;
-      fastForwardAd(video);
-      try {
-        video.playbackRate = 16;
-      } catch (error) {
-        // ignore if the browser disallows rate changes
-      }
+      videos.forEach(fastForwardVideo);
       clickSkipButtons();
       if (!adWasShowing) {
         chrome.runtime.sendMessage({ type: 'adBlocked' });
       }
     } else {
-      if (video.muted) video.muted = false;
-      if (video.playbackRate !== 1) {
-        try {
-          video.playbackRate = 1;
-        } catch (error) {
-          // ignore if the browser disallows rate changes
+      videos.forEach((video) => {
+        if (video.muted) video.muted = false;
+        if (video.playbackRate !== 1) {
+          try {
+            video.playbackRate = 1;
+          } catch (error) {
+            // ignore if the browser disallows rate changes
+          }
         }
-      }
+      });
     }
 
     adWasShowing = showing;
