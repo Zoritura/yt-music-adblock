@@ -35,7 +35,9 @@
     '.ytp-ad-skip-button',
     '.ytp-ad-skip-button-modern',
     '.ytp-skip-ad-button',
-    '.ytp-ad-skip-button-container button'
+    '.ytp-ad-skip-button-container button',
+    '.ytp-ad-skip-button-slot button',
+    '.ytp-skip-button-modern'
   ];
 
   const HIDE_SELECTORS = [
@@ -43,20 +45,23 @@
     'ytmusic-statement-banner-renderer',
     'yt-mealbar-promo-renderer',
     '.ytp-ad-overlay-container',
+    '.ytp-ad-overlay-slot',
     '.ytp-ad-image-overlay',
+    '.ytp-ad-text-overlay',
+    '.ytp-ad-module',
+    '.ytp-ad-player-overlay-layout',
     'ytmusic-popup-container tp-yt-paper-dialog[has-ad]'
   ];
 
   function clickSkipButtons() {
     for (const sel of SKIP_SELECTORS) {
-      const btn = document.querySelector(sel);
-      if (btn) {
+      document.querySelectorAll(sel).forEach((btn) => {
         try {
           btn.click();
         } catch (error) {
           // ignore browser-specific click errors
         }
-      }
+      });
     }
   }
 
@@ -78,9 +83,18 @@
     if (playerBar && playerBar.hasAttribute('ad-showing')) return true;
 
     const player = document.querySelector('#movie_player, ytmusic-player');
-    if (player && player.classList && player.classList.contains('ad-showing')) return true;
+    if (player && player.classList && (player.classList.contains('ad-showing') || player.classList.contains('ad-interrupting'))) {
+      return true;
+    }
 
-    return false;
+    return !!document.querySelector('.ytp-ad-player-overlay, .ytp-ad-skip-button-modern, .ytp-ad-skip-button');
+  }
+
+  function fastForwardAd(video) {
+    if (!video.duration || !isFinite(video.duration) || video.duration <= 0) return;
+    if (video.currentTime < video.duration - 0.5) {
+      video.currentTime = Math.max(0, video.duration - 0.1);
+    }
   }
 
   function handleAdPlayback() {
@@ -90,9 +104,7 @@
     const showing = isAdShowing();
     if (showing) {
       video.muted = true;
-      if (video.duration && isFinite(video.duration) && video.duration > 0) {
-        video.currentTime = video.duration;
-      }
+      fastForwardAd(video);
       try {
         video.playbackRate = 16;
       } catch (error) {
@@ -129,10 +141,10 @@
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ['class', 'ad-showing', 'has-ad']
+      attributeFilter: ['class', 'ad-showing', 'ad-interrupting', 'has-ad']
     });
 
-    setInterval(tick, 400);
+    setInterval(tick, 250);
   }
 
   if (document.readyState === 'loading') {
