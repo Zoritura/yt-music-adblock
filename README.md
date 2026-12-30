@@ -38,7 +38,7 @@ This extension runs locally in your browser. It does not collect or send any dat
 
 ## Notes
 
-This is a small extension built for personal use, but it is organized well enough to modify or expand if you want to tune the ad-detection rules for your browser or region.
+This is a small extension built for personal use, but it is organized well enough to modify or expand if you want to tune the ad-detection rules for your browser or region. Keep in mind that, since this project needs constant attention, there will always be new releases. Bugs are to be expected as YouTube updates once in a while and the extension needs to updated, too. 
 
 ## License
 
